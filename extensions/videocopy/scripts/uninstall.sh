@@ -14,6 +14,12 @@ for navegador in google-chrome chromium; do
   fi
 done
 
+# Timer de limpeza
+systemctl --user disable --now videocopy-limpeza.timer >/dev/null 2>&1 || true
+rm -f -- "$HOME/.config/systemd/user/videocopy-limpeza.timer" "$HOME/.config/systemd/user/videocopy-limpeza.service"
+systemctl --user daemon-reload >/dev/null 2>&1 || true
+echo "Limpeza automatica removida"
+
 # Apaga so a pasta exclusiva do VideoCopy.
 if [[ -d "$HOME/.cache/videocopy" ]]; then
   rm -rf -- "$HOME/.cache/videocopy"

@@ -42,6 +42,18 @@ Opção no popup: usar os cookies do Chrome para vídeos que exigem login (o yt-
 
 Rodar os testes: `python3 -m unittest discover -s tests` e `node --test tests/test_extensao.test.js`.
 
+## Conferir a limpeza automática (10 minutos)
+
+O `install.sh` cria um timer do systemd (do seu usuário) que roda a cada minuto, mesmo com o Chrome fechado. Cada vídeo é apagado entre 10 e 11 minutos depois de baixado.
+
+```bash
+systemctl --user list-timers | grep videocopy      # o timer está ativo?
+watch -n 5 'ls -l --time-style=+%H:%M:%S ~/.cache/videocopy'   # acompanhe a pasta (Ctrl+C sai)
+python3 native/main.py --limpar                    # limpa na hora o que já passou de 10 min
+```
+
+Depois que o vídeo é apagado, o `Ctrl + V` não cola mais aquele arquivo. É o esperado.
+
 ## Solução de problemas
 
 **"Este vídeo exige login" / "Could not authenticate you" (X):** clique no ícone do VideoCopy e ative **Usar os cookies do Chrome** (você precisa estar logado no X no Chrome). Para testar fora do Chrome, na pasta `native/`:
@@ -63,7 +75,6 @@ Passe o mouse sobre o botão de erro para ver o texto original do yt-dlp e o end
 - **Vídeos dentro de iframes** não são detectados.
 - **Cookies do Chrome:** opção ainda não testada; em alguns sistemas o yt-dlp precisa de pacotes extras para ler o cofre de senhas.
 - **"Vídeo mais recente na área de transferência":** vale o último download a *terminar*.
-- A **limpeza automática com o Chrome fechado** (timer do systemd) ainda não está instalada: hoje a limpeza roda a cada novo download ou com `python3 native/main.py --limpar`. Entra na Etapa 5.
 
 ## Estrutura
 

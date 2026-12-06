@@ -69,6 +69,38 @@ PY
   fi
 done
 
+# 5) Limpeza automatica a cada minuto (timer do systemd do usuario; funciona com o Chrome fechado)
+UNIDADES="$HOME/.config/systemd/user"
+mkdir -p "$UNIDADES"
+caminho_limpeza="${RAIZ//%/%%}/native/cleanup.py"
+cat > "$UNIDADES/videocopy-limpeza.service" <<UNIDADE
+[Unit]
+Description=VideoCopy - apaga videos temporarios com mais de 10 minutos
+
+[Service]
+Type=oneshot
+ExecStart=$(command -v python3) "$caminho_limpeza"
+UNIDADE
+cat > "$UNIDADES/videocopy-limpeza.timer" <<UNIDADE
+[Unit]
+Description=VideoCopy - limpeza a cada minuto
+
+[Timer]
+OnActiveSec=1min
+OnBootSec=1min
+OnUnitActiveSec=1min
+AccuracySec=10s
+
+[Install]
+WantedBy=timers.target
+UNIDADE
+if systemctl --user daemon-reload 2>/dev/null && systemctl --user enable --now videocopy-limpeza.timer 2>/dev/null; then
+  echo "Limpeza automatica ativada (a cada minuto, mesmo com o Chrome fechado)"
+else
+  echo "AVISO: nao consegui ativar o timer do systemd. Sem ele, os videos so sao apagados"
+  echo "       no proximo download. Tente: systemctl --user enable --now videocopy-limpeza.timer"
+fi
+
 echo
 echo "Pronto (ID da extensao: $ext_id)."
 echo
