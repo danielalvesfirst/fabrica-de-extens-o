@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>VideoCopy</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header>
+    <img src="../icons/icon48.png" alt="" width="32" height="32">
+    <h1>VideoCopy</h1>
+  </header>
+
+  <section aria-live="polite">
+    <p id="status" class="status status-verificando">Verificando o auxiliar local…</p>
+    <p id="ajuda" class="ajuda" hidden></p>
+  </section>
+
+  <section>
+    <h2>Como usar</h2>
+    <ol>
+      <li>Passe o mouse sobre um vídeo e clique em <strong>Copiar vídeo</strong> (ou clique com o botão direito).</li>
+      <li>Espere o aviso <strong>Pronto para colar</strong>.</li>
+      <li>No WhatsApp Web, pressione <kbd>Ctrl</kbd> + <kbd>V</kbd>.</li>
+    </ol>
+  </section>
+
+  <section>
+    <label class="opcao">
+      <input type="checkbox" id="cookies">
+      <span>Usar os cookies do Chrome em vídeos que exigem login</span>
+    </label>
+    <p class="nota">Os cookies são lidos só pelo yt-dlp, neste computador. Nada é enviado a servidores externos.</p>
+  </section>
+
+  <footer>X · Reddit · Instagram · Facebook · TikTok · Threads</footer>
+  <script src="popup.js"></script>
+</body>
+</html>

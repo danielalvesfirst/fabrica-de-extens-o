@@ -11,7 +11,7 @@ Respostas:             {"tipo": "estado", "estado": "preparando|baixando|copiand
                         "progresso": 0-100, "mensagem": "...", "id": "..."}
 
 Modo de teste manual (fora do Chrome):
-    python3 main.py --testar ARQUIVO_OU_URL
+    python3 main.py --testar ARQUIVO_OU_URL [--cookies]
     python3 main.py --limpar
 """
 import json
@@ -69,7 +69,7 @@ def tratar(msg: dict, enviar) -> None:
         clipboard.copiar_arquivo(arquivo, pasta)
         estado("pronto", arquivo=arquivo.name, expira_em=cleanup.PRAZO_SEGUNDOS)
     except (downloader.ErroDownload, clipboard.ErroAreaTransferencia) as erro:
-        estado("erro", mensagem=str(erro))
+        estado("erro", mensagem=str(erro), detalhe=getattr(erro, "detalhe", None))
     except Exception as erro:  # nunca derruba o host sem avisar a extensao
         estado("erro", mensagem=f"Erro inesperado: {erro}")
 
@@ -82,12 +82,15 @@ def modo_chrome() -> int:
         tratar(msg, enviar_chrome)
 
 
-def modo_teste(alvo: str) -> int:
+def modo_teste(alvo: str, cookies: str = None) -> int:
     def mostrar(obj):
         extra = {k: v for k, v in obj.items() if k not in ("tipo", "estado", "id")}
         print(f"[{obj.get('estado', obj.get('tipo'))}] {extra if extra else ''}", flush=True)
 
-    caminho = Path(alvo)
+    caminho = Path(alvo).expanduser()
+    if not caminho.is_file() and not alvo.startswith(("http://", "https://")):
+        mostrar({"estado": "erro", "mensagem": f"Arquivo não encontrado: {alvo}"})
+        return 1
     if caminho.is_file():  # testa so a area de transferencia, sem internet
         pasta = cleanup.pasta_padrao()
         pasta.mkdir(parents=True, exist_ok=True)
@@ -105,13 +108,13 @@ def modo_teste(alvo: str) -> int:
     def captura(obj):
         ultimo.update(obj)
         mostrar(obj)
-    tratar({"acao": "baixar", "url": alvo}, captura)
+    tratar({"acao": "baixar", "url": alvo, "cookies": cookies}, captura)
     return 0 if ultimo.get("estado") == "pronto" else 1
 
 
 if __name__ == "__main__":
     if len(sys.argv) >= 3 and sys.argv[1] == "--testar":
-        sys.exit(modo_teste(sys.argv[2]))
+        sys.exit(modo_teste(sys.argv[2], "chrome" if "--cookies" in sys.argv[3:] else None))
     if len(sys.argv) >= 2 and sys.argv[1] == "--limpar":
         print("Removidos:", cleanup.limpar(cleanup.pasta_padrao()))
         sys.exit(0)

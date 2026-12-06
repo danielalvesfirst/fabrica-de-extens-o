@@ -1,65 +1,84 @@
 # VideoCopy
 
-Extensão Chrome (Manifest V3) para copiar vídeos de redes sociais direto para a área de transferência do Linux e colar com `Ctrl + V` no WhatsApp Web.
+Extensão Chrome (Manifest V3) que copia vídeos de redes sociais para a área de transferência do Linux. Depois é só `Ctrl + V` no WhatsApp Web.
 
-**Status: Etapa 2 de 5 concluída no código (auxiliar local). A extensão em si (Etapa 3) ainda não existe.**
+**Status: Etapas 1, 2 e 3 escritas. No Chrome real o botão aparece e dispara o download; o primeiro teste no X (vídeo dentro de uma citação) falhou com erro de autenticação do X (ver abaixo).**
 
-## Resultado da Etapa 1 (validação técnica)
-
-Ambiente testado: Debian 11, Cinnamon em X11, Chrome 150, yt-dlp 2025.10.14.
-
-| Método | Resultado |
-|--------|-----------|
-| `xclip` + `text/uri-list` | **Funcionou** (vídeo colado como anexo no WhatsApp Web) |
-| `xclip` + `x-special/gnome-copied-files` (sozinho) | Não funcionou |
-| Python GTK3 `set_with_data` | Indisponível (o PyGObject não expõe esse método) |
-| `wl-copy` | Não se aplica (sessão X11) |
-
-Escolhido: **`xclip` com `text/uri-list`**.
-
-## Etapa 2 - o que existe
-
-```
-native/
-├── main.py         # Native Messaging + modo de teste manual
-├── downloader.py   # yt-dlp (MP4 com áudio, progresso, erros em português)
-├── clipboard.py    # xclip + text/uri-list, com trava contra downloads simultâneos
-└── cleanup.py      # apaga arquivos com mais de 10 min em ~/.cache/videocopy/
-tests/              # 12 testes automáticos (python3 -m unittest discover -s tests)
-```
-
-Regras já implementadas: só sites compatíveis (X, Reddit, Instagram, Facebook, TikTok, Threads); cada vídeo tem prazo próprio de 10 min contado da conclusão; download incompleto é apagado; nada fora de `~/.cache/videocopy/` é tocado; cookies do navegador só se a extensão pedir (nunca contornamos login).
-
-### Como testar a Etapa 2 no seu computador
-
-Requer `xclip` instalado. Em `extensions/videocopy/native/`:
+## Instalação (Debian 11 + Google Chrome)
 
 ```bash
-# Teste 1 - só a área de transferência, sem internet (usa qualquer .mp4 seu):
-python3 main.py --testar /caminho/qualquer-video.mp4
-# Depois: Ctrl+V no WhatsApp Web. Cole DUAS vezes seguidas (confere se o xclip continua servindo).
-
-# Teste 2 - fluxo real, com um link de vídeo do X:
-python3 main.py --testar "https://x.com/usuario/status/123..."
-# Depois: Ctrl+V no WhatsApp Web.
-
-# Limpeza manual (a automática com timer entra na Etapa 5):
-python3 main.py --limpar
+sudo apt install xclip ffmpeg      # yt-dlp você já tem
+cd extensions/videocopy
+./scripts/install.sh
 ```
 
-### Testes automáticos: o que provam e o que não provam
+O instalador verifica as dependências, cria `~/.cache/videocopy/` e registra o auxiliar local no Chrome. Depois:
 
-- Provam: protocolo Native Messaging, estados e progresso, erros de login, limpeza de incompletos, prazos individuais, segurança de caminhos.
-- **Não provam:** download real (usam um yt-dlp falso) nem colagem real (usam um xclip falso). Isso só o Teste 1 e o Teste 2 acima confirmam.
+1. Abra `chrome://extensions` e ative o **Modo do desenvolvedor**.
+2. **Carregar sem compactação** e escolha a pasta `extensions/videocopy`.
+3. Feche e abra o Chrome. Clique no ícone do VideoCopy: deve aparecer "Auxiliar local conectado".
 
-## Limitações conhecidas (até agora)
+Desinstalar: `./scripts/uninstall.sh` e remover a extensão em `chrome://extensions`.
 
-- Só X11. Em Wayland seria preciso `wl-copy`.
-- A limpeza automática com o Chrome fechado (timer do systemd) será instalada na Etapa 5. Hoje a limpeza roda a cada novo download ou manualmente.
-- Alguns sites podem entregar vídeo em formato que o WhatsApp não aceite; isso será avaliado na Etapa 4.
+## Uso
+
+1. Passe o mouse sobre um vídeo e clique em **Copiar vídeo** (ou clique com o botão direito e escolha **Copiar vídeo com VideoCopy**).
+2. O botão mostra: Preparando → Baixando N% → Copiando → **Pronto para colar (Ctrl+V)**. Também aparece uma notificação.
+3. No WhatsApp Web, `Ctrl + V`.
+
+Opção no popup: usar os cookies do Chrome para vídeos que exigem login (o yt-dlp lê os cookies localmente; nada sai do computador).
+
+## O que foi validado
+
+| Etapa | Item | Situação |
+|-------|------|----------|
+| 1 | `xclip` + `text/uri-list` cola como anexo no WhatsApp Web (Cinnamon/X11) | **Validado por você** |
+| 2 | Download real de vídeo do X + cópia + `Ctrl + V` | **Validado por você** |
+| 2 | Colar duas vezes seguidas com o mesmo vídeo | Não confirmado |
+| 2 | 14 testes automáticos do auxiliar (yt-dlp e xclip simulados) | Passam |
+| 3 | 10 testes automáticos da extensão (Chrome e página simulados) | Passam |
+| 3 | Botão flutuante, menu de contexto, notificação e popup no Chrome real | **Falta testar** |
+| 3 | Instalador (registro do Native Messaging) | Testado só com HOME falso; falta rodar no seu PC |
+
+Rodar os testes: `python3 -m unittest discover -s tests` e `node --test tests/test_extensao.test.js`.
+
+## Solução de problemas
+
+**"Este vídeo exige login" / "Could not authenticate you" (X):** clique no ícone do VideoCopy e ative **Usar os cookies do Chrome** (você precisa estar logado no X no Chrome). Para testar fora do Chrome, na pasta `native/`:
+
+```bash
+python3 main.py --testar "https://x.com/usuario/status/123"             # sem cookies
+python3 main.py --testar "https://x.com/usuario/status/123" --cookies   # com os cookies do Chrome
+```
+
+Passe o mouse sobre o botão de erro para ver o texto original do yt-dlp e o endereço que foi enviado.
+
+**Vídeo dentro de uma citação:** a postagem de cima só cita a outra. O botão usa o endereço da postagem em que você está; se o vídeo for da postagem citada, abra a postagem original do vídeo e tente lá.
+
+## Limitações e pontos incertos
+
+- **Só X11.** Em Wayland seria preciso `wl-copy`.
+- **Endereço da publicação:** o botão descobre o link da postagem por heurísticas de cada site (a estrutura das páginas muda). Se não achar, usa o endereço da página. Os ajustes por site são a Etapa 4.
+- **Menu de contexto:** só aparece quando há vídeo sob o cursor; o Chrome pode mostrar o menu antes da extensão atualizá-lo. Nesse caso use o botão sobre o vídeo.
+- **Vídeos dentro de iframes** não são detectados.
+- **Cookies do Chrome:** opção ainda não testada; em alguns sistemas o yt-dlp precisa de pacotes extras para ler o cofre de senhas.
+- **"Vídeo mais recente na área de transferência":** vale o último download a *terminar*.
+- A **limpeza automática com o Chrome fechado** (timer do systemd) ainda não está instalada: hoje a limpeza roda a cada novo download ou com `python3 native/main.py --limpar`. Entra na Etapa 5.
+
+## Estrutura
+
+```
+manifest.json
+background/service-worker.js   # conexão com o auxiliar, menu, notificações
+content/content.js|css         # botão sobre o vídeo
+popup/                         # status do auxiliar e opção de cookies
+icons/
+native/                        # auxiliar local (Python 3): main, downloader, clipboard, cleanup
+scripts/                       # install.sh, uninstall.sh, etapa1-validacao.sh
+tests/
+```
 
 ## Próximas etapas
 
-3. Extensão (botão flutuante, menu de contexto, progresso)
-4. Teste nas plataformas
-5. Instalação, desinstalação, timer de limpeza e documentação
+4. Teste e ajuste por plataforma (X, Reddit, Instagram, Facebook, TikTok, Threads)
+5. Timer de limpeza, teste de instalação/desinstalação e documentação final

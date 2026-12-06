@@ -1,0 +1,52 @@
+{
+  "manifest_version": 3,
+  "name": "VideoCopy",
+  "version": "0.3.0",
+  "description": "Copia vídeos de redes sociais para a área de transferência. Cole com Ctrl+V no WhatsApp Web.",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA1oya1gXmSOZ9vOEA4qiseVPCjR3KXHd1sjkP7WyAs5UVJHFkW4Gr167KTudyKNDFwlKVn/ZMRUz3hZ+8s4DKYMSTJ3ru+zXg0owtOw9q7I6JAWdXAKIDlMoYbqrEgNZ4MtsNy5uLOjHKKvxhJoJYdwsoQwxiXu3y9uQ3nURchnUy+XesnXz5mJ+yx0Kw0u6cDp/oyjga7/pMowFhaBTdrfXmYAg/E7jEfHb/Fv9Zqr7LRRwbONd6lmyae/SCXyOIjSqRzLci82n0HZnfeBQHUBXttPRQbfhLquSrkGanZUdnfVZw4pXjiUi1tp9sVRUYGXP6VTgpaq5RHljBHy2UQwIDAQAB",
+  "minimum_chrome_version": "105",
+  "permissions": [
+    "nativeMessaging",
+    "contextMenus",
+    "notifications",
+    "storage"
+  ],
+  "background": {
+    "service_worker": "background/service-worker.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://x.com/*",
+        "https://twitter.com/*",
+        "https://*.reddit.com/*",
+        "https://*.instagram.com/*",
+        "https://*.facebook.com/*",
+        "https://*.tiktok.com/*",
+        "https://*.threads.net/*",
+        "https://*.threads.com/*"
+      ],
+      "js": [
+        "content/content.js"
+      ],
+      "css": [
+        "content/content.css"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "action": {
+    "default_title": "VideoCopy",
+    "default_popup": "popup/popup.html",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  }
+}

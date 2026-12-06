@@ -1,0 +1,21 @@
+:root { color-scheme: light dark; --azul: #2563eb; --verde: #16a34a; --vermelho: #dc2626; }
+* { box-sizing: border-box; }
+body {
+  width: 320px; margin: 0; padding: 14px 16px 12px;
+  font: 13px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+header { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+h1 { font-size: 17px; margin: 0; }
+h2 { font-size: 12px; margin: 14px 0 6px; text-transform: uppercase; letter-spacing: .04em; opacity: .7; }
+ol { margin: 0; padding-left: 18px; }
+li { margin-bottom: 3px; }
+kbd { padding: 1px 5px; border: 1px solid currentColor; border-radius: 4px; font: 12px ui-monospace, monospace; opacity: .85; }
+.status { margin: 0; padding: 8px 10px; border-radius: 8px; font-weight: 600; }
+.status-verificando { background: rgba(107,114,128,.18); }
+.status-ok { background: rgba(22,163,74,.16); color: var(--verde); }
+.status-erro { background: rgba(220,38,38,.14); color: var(--vermelho); }
+.ajuda { margin: 8px 0 0; font-size: 12px; }
+.opcao { display: flex; gap: 8px; align-items: flex-start; cursor: pointer; }
+.opcao input { margin-top: 3px; }
+.nota { margin: 4px 0 0 24px; font-size: 11.5px; opacity: .7; }
+footer { margin-top: 14px; font-size: 11.5px; opacity: .6; text-align: center; }

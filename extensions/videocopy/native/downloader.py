@@ -18,10 +18,10 @@ NAVEGADORES_COOKIES = ("chrome", "chromium", "firefox", "brave", "edge")
 FORMATO = "b[ext=mp4]/bv*[ext=mp4]+ba[ext=m4a]/b"
 
 _ERROS = (
-    (r"login required|sign in|log in|cookies|private|requires authentication|confirm your age|age-restricted|nsfw|not logged in|rate-limit reached or login required",
-     "Este vídeo exige login ou é privado. Entre na conta no Chrome e ative a opção de usar os cookies do navegador."),
+    (r"login required|sign in|log in|cookies|private|requires authentication|confirm your age|age-restricted|nsfw|not logged in|could not authenticate|authenticate you",
+     "Este vídeo exige login. Clique no ícone do VideoCopy e ative “Usar os cookies do Chrome”."),
     (r"there is no video|no video could be found|no video formats",
-     "Esta publicação não contém vídeo."),
+     "Esta publicação não contém vídeo. Se ele estiver dentro de uma citação, abra a publicação original e tente lá."),
     (r"unsupported url",
      "Este link não é de uma publicação com vídeo compatível."),
     (r"unavailable|removed|deleted|does not exist|not exist|http error 404|been blocked",
@@ -34,7 +34,11 @@ _ERROS = (
 
 
 class ErroDownload(Exception):
-    pass
+    """`mensagem` e curta e em portugues; `detalhe` guarda o texto original do yt-dlp."""
+
+    def __init__(self, mensagem, detalhe=None):
+        super().__init__(mensagem)
+        self.detalhe = detalhe
 
 
 def validar_url(url: str) -> str:
@@ -55,13 +59,17 @@ def achar_ytdlp() -> str:
     return caminho
 
 
-def traduzir_erro(texto: str) -> str:
+def traduzir_erro(texto: str):
+    """Devolve (mensagem curta em portugues, detalhe original do yt-dlp)."""
+    linhas = [l.strip() for l in texto.strip().splitlines() if l.strip()]
+    erros = [l for l in linhas if l.startswith("ERROR")]
+    ultima = (erros or linhas or [""])[-1]
+    detalhe = ultima[:400] or None
     baixo = texto.lower()
     for padrao, mensagem in _ERROS:
         if re.search(padrao, baixo):
-            return mensagem
-    ultima = next((l for l in reversed(texto.strip().splitlines()) if l.strip()), "erro desconhecido")
-    return "Não foi possível baixar o vídeo. Detalhe: " + ultima.strip()[:200]
+            return mensagem, detalhe
+    return "Não foi possível baixar o vídeo.", detalhe
 
 
 def _numero(texto: str):
@@ -128,7 +136,8 @@ def baixar(url: str, pasta: Path, cookies_navegador: str = None, ao_progresso=No
                 registro.append(linha)
         codigo = processo.wait()
         if codigo != 0:
-            raise ErroDownload(traduzir_erro("\n".join(registro)))
+            mensagem, detalhe = traduzir_erro("\n".join(registro))
+            raise ErroDownload(mensagem, detalhe)
         if arquivo is None or not arquivo.is_file() or arquivo.parent.resolve() != pasta.resolve():
             raise ErroDownload("O download terminou, mas o arquivo não foi encontrado.")
         os.utime(arquivo)  # o prazo de 10 min comeca agora, na conclusao
